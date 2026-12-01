@@ -197,34 +197,29 @@ Core modules are **rclpy-free** and unit-tested; nodes are thin wrappers.
   `git fetch <vision repo> master && git merge -X subtree=lab_final/vision FETCH_HEAD`.
 
 ## Next actions (as of 2026-12-01)
-Done: passive-sighting gate passed (graph_explore.png checked by the user), graph and
-sighting-only modes on the real robot from 5 starts, fast profile, rolling shortcuts, mission
-Nav2 watchdog, onboard proof. Everything committed + pushed (`final` branch), incl. this handoff and docs/mission_node.md §7
-(Nav2 watchdog). The user considers the final lab essentially complete (2026-11-23).
-**Demo plan (user's decision): run on the laptop** with the committed settings, e.g.
-`final.zsh planner:=graph start:=r,c,h` (fast profile is the default now; + `planner_params:="{inspect: false}"`
-for sighting-only). Delivered model stays 416.
-Decided 2026-12-01:
-- `fast:=true` is the launch default (navigation.launch.py; `fast:=false` = base profile).
-  Exception: `onboard:=true` keeps the base profile unless `fast:=true` (the Pi was only proven on base).
-- Retarget gate at U-turn signs (can turn ~1 cell early): **user: not a problem, don't touch.**
-- Goal align in sighting-only: already in the code since 2026-11-23 (`Inspect` while not aligned
-  -> ALIGN first); runs 13, s1-s4 aligned 1.9-4.6 s to within 2 deg before the GOAL read.
-- Camera mount yaw: no log has per-detection bearings, so a live measurement is needed;
-  tool `calib_camera` built and checked in Gazebo (below). **Robot offline since ~2026-11-24**
-  (Tailscale: last seen 7 days ago on 2026-12-01) -> real measurement still to do.
-- Submission zip `LastName1_LastName2_Final.zip`: later (user).
-
-Camera yaw procedure (real robot, ~5 min): `final.zsh start:=r,c,h mission:=false rviz:=false`,
-then `python install/team85_final/lib/team85_final/calib_camera --out runs/<date>/calib.yaml
---signs runs/2026-11-23_real/graph_explore.yaml` (12 stops x 30 deg, ~70 s); drive to 2-3 other cells
-(RViz Nav2 goal) and repeat with `--append`. It prints `delta`; put it in final.yaml
-`camera_yaw_offset` (mission adds it to the camera yaw for inspect rays and passive placement)
-only if |delta| clearly exceeds ~0.5-1 deg. Sim check (`runs/2026-12-01_sim_calib/`, true mount yaw 0):
-2 cells, 373 detections -> +0.52 +- 0.23 deg; with Gazebo's true sign centers the same data
-gives +0.34 (mean) / +0.62 (median) -> the fit is right, ~0.5 deg is the floor (AMCL/map/bbox).
-Per-sign offsets are nuisance terms (far signs off by up to 10 cm), don't read much into them.
-Gazebo sign mesh origins are a sign corner (0..0.17 m), not the center (`lat_truth.py` there).
+State: final complete; demo 2026-12-07 on the laptop (user's decision), commands in
+`src/team85_final/STARTUP.md` (e.g. `final.zsh planner:=graph start:=r,c,h` +
+`planner_params:="{inspect: false}"` for sighting-only). Delivered model stays 416. Gates green;
+everything committed + pushed (`final` = `main`).
+**Submission zip built**: `~/Workspace/Courses/AE7785/Chen_Zhu_Final.zip` (git archive of the 3
+packages at the course repo's HEAD; clean-unzipped build + tests pass with this machine's
+`colcon_defaults.yaml`). Not uploaded - the user uploads it to Canvas (Assignments - Final Project).
+Rebuild it after any code change: `cd ~/Git/AE7785 && git archive --format=zip -o
+~/Workspace/Courses/AE7785/Chen_Zhu_Final.zip HEAD:lab_final team85_final team85_final_interfaces team85_final_recovery`.
+Decided 2026-12-01 (keep): fast Nav2 profile is the default (`fast:=false` = base; onboard stays
+base unless `fast:=true`, the Pi was only proven on base). Retarget gate at U-turn signs (can turn
+~1 cell early): user says not a problem, don't touch. Goal align in sighting-only already exists
+(Inspect while not aligned -> ALIGN; real runs aligned to within 2 deg before the GOAL read).
+Future work (optional, user's call): camera mount yaw on the real robot. Robot offline since
+~2026-11-24 (Tailscale). Tool `calib_camera`, checked in Gazebo only:
+`final.zsh start:=r,c,h mission:=false rviz:=false`, then
+`python install/team85_final/lib/team85_final/calib_camera --out runs/<date>/calib.yaml
+--signs runs/2026-11-23_real/graph_explore.yaml` (12 stops x 30 deg, ~70 s); repeat at 2-3 other
+cells with `--append`. Set final.yaml `camera_yaw_offset` = printed delta only if |delta| clearly
+exceeds ~0.5-1 deg: sim (true yaw 0, `runs/2026-12-01_sim_calib/`) gave +0.52 +- 0.23, and the
+same data with Gazebo's true sign centers +0.34 / +0.62 -> ~0.5 deg is the floor (AMCL/map/bbox).
+Fitted per-sign offsets are nuisance terms; Gazebo sign mesh origins are a corner, not the center.
+Before the demo: robot powered + on Tailscale, `/scan` + `/odom` publish, `torque: true`.
 Robot state: unknown (offline); last left at (0,5)N.
 
 ## Onboard experiment (2026-11-23): full pipeline on the robot's Pi 4 - WORKS (run 9)
