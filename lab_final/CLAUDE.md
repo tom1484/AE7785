@@ -67,6 +67,7 @@ Core modules are **rclpy-free** and unit-tested; nodes are thin wrappers.
 | `scripts/` | zsh wrappers as in Lab 5 (`--sim` = domain 77, localhost); `save.zsh` writes `maps/` here |
 | `models/` | `signs.onnx` goes here (from lab_final_vision) |
 | `docs/graph_planner.md` | graph planner explained: every strategy, the Monte Carlo setup, results + per-strategy ablations, how to reproduce |
+| `STARTUP.md` | the one-command launches per mode (real, sim, onboard) + pre-run checks |
 | `docs/mission_node.md` | mission node walkthrough: state machine, detections (inspect votes + passive), Nav2 seq ids, ALIGN, with snippets |
 | `runs/` (workspace root) | real-robot logs, graph dumps and plots per session |
 | `copy_to_repo.sh` | mirror the 3 packages + this file to `~/Git/AE7785/lab_final` (no commit) |
