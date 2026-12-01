@@ -51,15 +51,16 @@ def generate_launch_description():
                               description="Map yaml (default: maps/map.yaml, or map_sim.yaml in sim)"),
         DeclareLaunchArgument("nav2_params_file", default_value="",
                               description="Nav2 params (default: config/nav2_params.yaml, "
-                                          "or nav2_params_fast.yaml with fast:=true)"),
+                                          "or nav2_params_fast.yaml unless fast:=false)"),
         DeclareLaunchArgument("onboard", default_value="false",
                               description="Nav2 on the robot's Pi: only the servers we use + lower rates"),
         DeclareLaunchArgument("nav2_rates", default_value="",
                               description="low = ONBOARD_OVERRIDES (default with onboard), base = params file as is"),
         DeclareLaunchArgument("composition", default_value="false",
                               description="Nav2 bringup with all servers in one container"),
-        DeclareLaunchArgument("fast", default_value="false",
-                              description="Faster Nav2 profile (config/nav2_params_fast.yaml)"),
+        DeclareLaunchArgument("fast", default_value="",
+                              description="Faster Nav2 profile (config/nav2_params_fast.yaml); "
+                                          "default true, false with onboard:=true"),
         DeclareLaunchArgument("candidates_file", default_value="",
                               description="Recovery candidates (default: config/maze.yaml, "
                                           "or maze_sim.yaml in sim)"),
@@ -172,7 +173,7 @@ def launch_setup(context):
 
     onboard = flag("onboard")
     nav2_params = arg("nav2_params_file") or os.path.join(
-        FINAL, "config", "nav2_params_fast.yaml" if flag("fast") else "nav2_params.yaml")
+        FINAL, "config", "nav2_params_fast.yaml" if flag("fast", default=not onboard) else "nav2_params.yaml")
     if (arg("nav2_rates") or ("low" if onboard else "base")) == "low":
         nav2_params = onboard_params(nav2_params)
     composition = flag("composition")

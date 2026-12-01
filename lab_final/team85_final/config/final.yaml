@@ -37,6 +37,7 @@ mission:
     # of the known maze; LIDAR must agree. Camera offset = lens position in base_link (m).
     camera_offset_x: 0.025        # robot: estimated by eye 2026-11-20 (no ruler); re-measure
     camera_offset_y: 0.0          # (sim's camera is at 0.069 - set in final.launch.py)
+    camera_yaw_offset: 0.0        # rad, mount yaw (+ = left); measure with calib_camera
     passive_max_range: 2.5        # m camera -> wall; far stop/goal get confused
     passive_max_lateral: 0.3      # x cell: ray must hit within this of the face center
     passive_edge_px: 3            # drop boxes cut off by the image's left/right edge

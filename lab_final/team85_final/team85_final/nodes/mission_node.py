@@ -76,6 +76,7 @@ class MissionNode(Node):
             # Passive sightings: where is a detected sign? (camera ray -> first wall)
             ('camera_offset_x', 0.069),   # m, camera in base_link (sim: camera_rgb_frame)
             ('camera_offset_y', 0.0),
+            ('camera_yaw_offset', 0.0),  # rad, mount yaw (+ = left), from calib_camera
             ('passive_max_range', 2.5),   # m camera -> wall; far signs get misclassified
             ('passive_max_lateral', 0.3),  # x cell size: |hit - face center| (corners = ambiguous)
             ('passive_edge_px', 3),       # drop boxes this close to the image's left/right edge
@@ -206,6 +207,7 @@ class MissionNode(Node):
         if pose is None:
             return abs(d.bearing) <= self.cfg['inspect_center_tol']
         cx, cy, cyaw = camera_pose(*pose, self.cfg['camera_offset_x'], self.cfg['camera_offset_y'])
+        cyaw += self.cfg['camera_yaw_offset']
         hit = raycast(self.grid, cx, cy, cyaw + d.bearing)
         self.get_logger().debug(f'inspect ray {d.label} b{d.bearing:+.2f} from '
                                 f'{self.grid.map_to_maze(cx, cy)} yaw {cyaw:+.2f} -> '
@@ -238,6 +240,7 @@ class MissionNode(Node):
             return
         cx, cy, cyaw = camera_pose(*pose, self.cfg['camera_offset_x'],
                                    self.cfg['camera_offset_y'])
+        cyaw += self.cfg['camera_yaw_offset']
         scan_pose = (self.robot_pose(self.scan.header.stamp, self.scan.header.frame_id)
                      if self.scan is not None else None)
         edge = self.cfg['passive_edge_px']

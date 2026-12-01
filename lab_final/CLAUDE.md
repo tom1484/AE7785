@@ -45,6 +45,7 @@ Core modules are **rclpy-free** and unit-tested; nodes are thin wrappers.
 | `team85_final/maze/extract.py` + `nodes/extract_maze.py` | walls from a saved SLAM map, given the grid geometry |
 | `team85_final/maze/scan_match.py` | ICP of LIDAR scans onto the saved map (distance-transform nearest wall, multi-start); used by `set_initial_pose` |
 | `team85_final/maze/sign_locator.py` | camera pose (robot + offset) + bearing → `raycast` to the first wall face of the known maze; `lidar_agrees` check |
+| `team85_final/maze/camera_calib.py` + `nodes/calib_camera.py` | camera mount yaw: spin in place at cell centers, record still-frame detections + pose, joint fit of yaw + per-sign offset along the wall → `camera_yaw_offset` |
 | `team85_final/vision/signs.py` | `SignClass` (ids = Lab 6 labels) and the turn each sign commands |
 | `team85_final/vision/detector.py` | YOLO-detect ONNX via cv2.dnn (letterbox, NMS, bearing) |
 | `team85_final/planning/base.py` | **Planner interface**: `reset / observe(SignObservation) / next_action(pose) → GoTo / Inspect / Finish / GiveUp` |
@@ -194,23 +195,36 @@ Core modules are **rclpy-free** and unit-tested; nodes are thin wrappers.
   this git has no `git subtree`). Sync later vision commits, on branch final:
   `git fetch <vision repo> master && git merge -X subtree=lab_final/vision FETCH_HEAD`.
 
-## Next actions (as of 2026-11-23 evening)
+## Next actions (as of 2026-12-01)
 Done: passive-sighting gate passed (graph_explore.png checked by the user), graph and
 sighting-only modes on the real robot from 5 starts, fast profile, rolling shortcuts, mission
 Nav2 watchdog, onboard proof. Everything committed + pushed (`final` branch), incl. this handoff and docs/mission_node.md §7
 (Nav2 watchdog). The user considers the final lab essentially complete (2026-11-23).
 **Demo plan (user's decision): run on the laptop** with the committed settings, e.g.
-`final.zsh planner:=graph start:=r,c,h fast:=true` (+ `planner_params:="{inspect: false}"` for
-sighting-only). Delivered model stays 416.
-Open / offered, not decided by the user:
-1. Make `fast:=true` the launch default for the demo (now opt-in).
-2. Retarget gate at U-turn signs: the 1-cell gate can turn the robot ~1 cell early.
-3. Goal arrival is ~14 deg off in sighting-only (no align) -> 2-5 s ALIGN before the read.
-4. `final` merged into main (e930f65, 2026-11-23, merge commit as for lab-6). Vision repo
-   (lab_final_vision) is in the course repo as lab_final/vision (with history).
-5. Camera mount angle from inspection logs (optional); submission zip
-   `LastName1_LastName2_Final.zip` at the end.
-Robot state at handoff: at (0,5)N, bringup running, nothing else.
+`final.zsh planner:=graph start:=r,c,h` (fast profile is the default now; + `planner_params:="{inspect: false}"`
+for sighting-only). Delivered model stays 416.
+Decided 2026-12-01:
+- `fast:=true` is the launch default (navigation.launch.py; `fast:=false` = base profile).
+  Exception: `onboard:=true` keeps the base profile unless `fast:=true` (the Pi was only proven on base).
+- Retarget gate at U-turn signs (can turn ~1 cell early): **user: not a problem, don't touch.**
+- Goal align in sighting-only: already in the code since 2026-11-23 (`Inspect` while not aligned
+  -> ALIGN first); runs 13, s1-s4 aligned 1.9-4.6 s to within 2 deg before the GOAL read.
+- Camera mount yaw: no log has per-detection bearings, so a live measurement is needed;
+  tool `calib_camera` built and checked in Gazebo (below). **Robot offline since ~2026-11-24**
+  (Tailscale: last seen 7 days ago on 2026-12-01) -> real measurement still to do.
+- Submission zip `LastName1_LastName2_Final.zip`: later (user).
+
+Camera yaw procedure (real robot, ~5 min): `final.zsh start:=r,c,h mission:=false rviz:=false`,
+then `python install/team85_final/lib/team85_final/calib_camera --out runs/<date>/calib.yaml
+--signs runs/2026-11-23_real/graph_explore.yaml` (12 stops x 30 deg, ~70 s); drive to 2-3 other cells
+(RViz Nav2 goal) and repeat with `--append`. It prints `delta`; put it in final.yaml
+`camera_yaw_offset` (mission adds it to the camera yaw for inspect rays and passive placement)
+only if |delta| clearly exceeds ~0.5-1 deg. Sim check (`runs/2026-12-01_sim_calib/`, true mount yaw 0):
+2 cells, 373 detections -> +0.52 +- 0.23 deg; with Gazebo's true sign centers the same data
+gives +0.34 (mean) / +0.62 (median) -> the fit is right, ~0.5 deg is the floor (AMCL/map/bbox).
+Per-sign offsets are nuisance terms (far signs off by up to 10 cm), don't read much into them.
+Gazebo sign mesh origins are a sign corner (0..0.17 m), not the center (`lat_truth.py` there).
+Robot state: unknown (offline); last left at (0,5)N.
 
 ## Onboard experiment (2026-11-23): full pipeline on the robot's Pi 4 - WORKS (run 9)
 - Robot setup done: `~/final_ws` (src: our 3 packages + nav2_bringup from source with
@@ -302,7 +316,7 @@ python -I src/team85_final/sim/sign_truth.py --compare /tmp/graph.yaml  # graph_
   tight yaw tolerance ("Failed to make progress") -> yaw_goal_tolerance ~0.25 when the mission
   ALIGNs anyway. Inflation 0.33 + fast/long lookahead -> "collision ahead" stops at corners and
   run 5 (L3) ended pinned ~5 cm from a wall (RPP can't reverse, recovery loops): keep 0.38.
-- **Fast profile** `fast:=true` -> `config/nav2_params_fast.yaml` (v2: level-2 rotation 1.8 rad/s,
+- **Fast profile** (default since 2026-12-01; `fast:=false` for base) -> `config/nav2_params_fast.yaml` (v2: level-2 rotation 1.8 rad/s,
   rotate_to_heading_min_angle 0.9, yaw tol 0.25, base lookahead, cost-regulated slow-down near
   walls). v2 real runs from (0,5)N, 0 stalls: graph 104 s (run 1, base-ish L1: 167 s),
   sighting-only 61 s (L1: 75 s). v1 (lookahead 0.45-0.55) ended against walls twice, but the

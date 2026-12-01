@@ -39,6 +39,7 @@ setup(
             'extract_maze = team85_final.nodes.extract_maze:main',
             'mapping_supervisor = team85_final.nodes.mapping_supervisor:main',
             'drive_cells = team85_final.nodes.drive_cells:main',
+            'calib_camera = team85_final.nodes.calib_camera:main',
         ],
     },
 )

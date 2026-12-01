@@ -30,6 +30,8 @@ def generate_launch_description():
                               description="Override the planner in config/final.yaml (grid|graph)"),
         DeclareLaunchArgument("planner_params", default_value="",
                               description='Override planner_params, e.g. "{steps: 20, seed: 3}"'),
+        DeclareLaunchArgument("mission", default_value="true",
+                              description="false = Nav2 + detector only (e.g. for calib_camera)"),
         DeclareLaunchArgument("graph_dump", default_value="",
                               description="Write the planner's graph (yaml) here at the end"),
         DeclareLaunchArgument("onboard", default_value="false",
@@ -90,8 +92,9 @@ def launch_setup(context):
         # and the workspace message types then fail to load.
         Node(package="team85_final", executable="sign_detector", prefix=sys.executable,
              output="screen", parameters=detector_params),
-        Node(package="team85_final", executable="mission", prefix=sys.executable,
-             output="screen", parameters=mission_params),
     ]
+    if LaunchConfiguration("mission").perform(context).lower() in ("true", "1", "yes"):
+        nodes.append(Node(package="team85_final", executable="mission", prefix=sys.executable,
+                          output="screen", parameters=mission_params))
     # In sim, wait for Gazebo + Nav2 (navigation.launch.py delays Nav2 by 10 s).
     return [TimerAction(period=15.0 if sim else 3.0, actions=nodes)]
